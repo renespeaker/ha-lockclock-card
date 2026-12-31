@@ -9,12 +9,13 @@ const UHR = '/dashboard-test/uhr'; const WETTER = '/dashboard-test/wetter'; cons
 afterEach(() => mock.timers.reset());
 
 /** Kleine Nachbildung von Home Assistant: Ansichten wechseln über location-changed. */
-function start({ path = WETTER, config = CONFIG, storage = {}, helper = 'off' } = {}) {
+function start({ path = WETTER, config = CONFIG, storage = {}, helper = 'off', platform = '' } = {}) {
   mock.timers.enable({ apis: ['Date', 'setTimeout', 'setInterval'], now: new Date(2027, 4, 10, 9, 0) });
   const { window } = new JSDOM('<!doctype html><body><home-assistant></home-assistant></body>', { url: `http://ha.local${path}`, runScripts: 'outside-only' });
   for (const k of ['setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'Date']) window[k] = globalThis[k];
   for (const [k, v] of Object.entries(storage)) window.localStorage.setItem(k, v);
   window.console.info = () => {};
+  Object.defineProperty(window.navigator, 'platform', { value: platform });
   const ha = window.document.querySelector('home-assistant');
   ha.attachShadow({ mode: 'open' }).innerHTML = '<home-assistant-main></home-assistant-main><ha-more-info-dialog></ha-more-info-dialog>';
   const main = ha.shadowRoot.querySelector('home-assistant-main'); const calls = [];
@@ -103,4 +104,8 @@ test('Handy und Laptop: Vollbild beim Öffnen, aber nie von selbst und ohne Wirk
   p.go(UHR); assert.ok(p.layer()); assert.equal(p.window.localStorage.getItem('ha-lockclock-card.state'), null); assert.deepEqual(p.calls, []);
   p.type('MÖWE'); await p.wait(1500); assert.equal(p.layer(), null); await p.wait(120000); assert.equal(p.layer(), null);
   p.ha.hass.states['input_boolean.sperre'] = { state: 'on' }; await p.wait(2000); assert.equal(p.layer(), null);
+});
+
+test('Der Mauszeiger ist nur am Panel ausgeblendet', () => {
+  for (const [platform, cursor] of [['Linux aarch64', 'none'], ['MacIntel', 'default']]) { const p = start({ platform }); p.go(UHR); assert.equal(p.layer().style.cursor, cursor); mock.timers.reset(); }
 });
