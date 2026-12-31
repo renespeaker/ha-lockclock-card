@@ -113,11 +113,13 @@ function normalize(raw) {
   return { word, lock, after, entity: raw.entity || '', home: raw.home || '', birthdays, theme: ['light', 'dark'].includes(raw.theme) ? raw.theme : 'auto', height: raw.height || 'calc(100vh - var(--header-height, 56px))' };
 }
 
-/** Darf dieses Gerät sperren? „panel“ = Linux-Rechner (z. B. Raspberry Pi) ab 1000 px Breite, wie bei ha-sysinfo-card. */
-function mayLock(cfg, width, nav) {
-  if (!cfg || !cfg.word || cfg.lock === 'never') return false;
-  if (cfg.lock === 'always') return true;
-  return width >= 1000 && /linux/i.test((nav && nav.platform) || '') && !/android/i.test((nav && nav.userAgent) || '');
+/** Mit Wort sperrt das Öffnen der Ansicht auf jedem Gerät. */
+const canLock = (cfg) => Boolean(cfg && cfg.word && cfg.lock !== 'never');
+
+/** Von selbst und aus der Ferne sperrt sich nur das Panel: ein Linux-Rechner wie der Raspberry Pi, kein Handy und kein Laptop. */
+function isPanel(cfg, nav) {
+  if (!canLock(cfg)) return false;
+  return cfg.lock === 'always' || (/linux/i.test((nav && nav.platform) || '') && !/android/i.test((nav && nav.userAgent) || ''));
 }
 
 
@@ -216,12 +218,16 @@ const BAD = ['unavailable', 'unknown', '', undefined, null];
 function startLock(win) {
   if (win.__haLockclock) return win.__haLockclock;
   const doc = win.document;
-  const load = (key) => { try { return JSON.parse(win.localStorage.getItem(key)); } catch (e) { return null; } };
-  const store = (key, v) => { try { if (v) win.localStorage.setItem(key, JSON.stringify(v)); else win.localStorage.removeItem(key); } catch (e) { /* gilt dann bis zum Neuladen */ } };
+  const load = (key) => { try { return JSON.parse(win.localStorage.getItem(key) || win.sessionStorage.getItem(key)); } catch (e) { return null; } };
+  const store = (key, v) => { try { win.localStorage.setItem(key, JSON.stringify(v)); } catch (e) { /* gilt dann bis zum Neuladen */ } };
+  const keep = () => {
+    const place = panel() ? 'localStorage' : 'sessionStorage';
+    try { if (state) win[place].setItem(STATE, JSON.stringify(state)); else { win.localStorage.removeItem(STATE); win.sessionStorage.removeItem(STATE); } } catch (e) { /* gilt dann bis zum Neuladen */ }
+  };
   const root = () => doc.querySelector('home-assistant');
 
   let saved = load(CFG); // { cfg, path }
-  let state = load(STATE); // { dark }
+  let state = load(STATE); // { dark }, am Panel dauerhaft, sonst nur bis der Browser geschlossen wird
   let host = null;
   let clock = null;
   let hidden = []; // [Element, display] der verdeckten Dialoge
@@ -231,7 +237,7 @@ function startLock(win) {
   let bell; // letzter Zustand der Klingel
   let helper; // letzter Zustand des Helfers
 
-  const allowed = () => Boolean(saved) && mayLock(saved.cfg, win.innerWidth, win.navigator);
+  const panel = () => Boolean(saved) && isPanel(saved.cfg, win.navigator);
 
   /** Dialoge liegen im Browser über allem, auch über der Sperre. Darum werden sie so lange ausgeblendet. */
   const cover = (on) => {
@@ -249,7 +255,7 @@ function startLock(win) {
 
   const paint = (hass) => {
     const now = Date.now();
-    const show = Boolean(state) && allowed() && !(ring && ring.seen && now < ring.until);
+    const show = Boolean(state) && Boolean(saved) && canLock(saved.cfg) && !(ring && ring.seen && now < ring.until);
     if (!show) {
       if (host) { host.remove(); host = null; clock = null; cover(false); }
       return;
@@ -264,7 +270,7 @@ function startLock(win) {
     }
     if (hass) {
       const dark = saved.cfg.theme === 'dark' || (saved.cfg.theme === 'auto' && Boolean(hass.themes && hass.themes.darkMode));
-      if (dark !== state.dark) { state.dark = dark; store(STATE, state); }
+      if (dark !== state.dark) { state.dark = dark; keep(); }
     }
     // Ein Eilband bleibt lesbar, die Uhr rückt darunter
     const news = doc.getElementById('ha-news-eilband');
@@ -293,7 +299,7 @@ function startLock(win) {
     const ha = root();
     const hass = ha && ha.hass;
     const id = saved && saved.cfg.entity;
-    if (!id || !hass || !hass.states[id] || hass.states[id].state === (on ? 'on' : 'off')) return;
+    if (!id || !panel() || !hass || !hass.states[id] || hass.states[id].state === (on ? 'on' : 'off')) return;
     Promise.resolve(hass.callService('input_boolean', on ? 'turn_on' : 'turn_off', { entity_id: id })).catch(() => {});
   };
 
@@ -309,7 +315,7 @@ function startLock(win) {
       else if (state) api.unlock(false);
     }
     helper = next;
-    if (state && next === 'on' && !state.told) { state.told = true; store(STATE, state); }
+    if (state && next === 'on' && !state.told) { state.told = true; keep(); }
   };
 
   const tick = () => {
@@ -317,7 +323,7 @@ function startLock(win) {
     const hass = ha && ha.hass;
     const here = win.location.pathname;
     if (!(saved && here === saved.path) && !(ring && ring.path === here)) back = here;
-    if (hass && hass.states && allowed()) {
+    if (hass && hass.states && panel()) {
       watchHelper(hass);
       watchBell(hass);
       const { after } = saved.cfg;
@@ -331,9 +337,9 @@ function startLock(win) {
     /** Von der Karte: Einstellungen dieses Geräts merken. */
     remember(cfg, path) { saved = { cfg, path }; store(CFG, saved); },
     lock(report = true) {
-      if (state || !allowed()) return;
+      if (state || !saved || !canLock(saved.cfg)) return;
       state = { dark: false };
-      store(STATE, state);
+      keep();
       ring = null;
       if (report) tell(true);
       const ha = root();
@@ -341,7 +347,7 @@ function startLock(win) {
     },
     unlock(report = true) {
       state = null;
-      store(STATE, null);
+      keep();
       touched = Date.now();
       if (report) tell(false);
       const here = win.location.pathname;
@@ -383,12 +389,20 @@ class HaLockclockCard extends HTMLElement {
   set hass(hass) { this._hass = hass; this._paint(); }
 
   connectedCallback() {
-    this._timer = setInterval(() => this._paint(), 1000);
+    this._timer = setInterval(() => { this._paint(); this._arm(); }, 1000);
     this._paint();
     if (!this._config) return;
+    this._armed = false;
+    this._arm();
+  }
+
+  /** Wer die Ansicht mit der Uhr öffnet oder das Bearbeiten beendet, sperrt damit im Vollbild. */
+  _arm() {
+    if (!this._config || this._editing()) { this._armed = false; return; }
+    if (this._armed) return;
+    this._armed = true;
     this._remember();
-    // Wer die Ansicht mit der Uhr öffnet, sperrt damit
-    if (!this._editing() && mayLock(this._config, window.innerWidth, navigator)) startLock(window).lock();
+    if (canLock(this._config)) startLock(window).lock();
   }
 
   disconnectedCallback() { clearInterval(this._timer); }

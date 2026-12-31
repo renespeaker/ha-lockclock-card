@@ -111,9 +111,11 @@ export function normalize(raw) {
   return { word, lock, after, entity: raw.entity || '', home: raw.home || '', birthdays, theme: ['light', 'dark'].includes(raw.theme) ? raw.theme : 'auto', height: raw.height || 'calc(100vh - var(--header-height, 56px))' };
 }
 
-/** Darf dieses Gerät sperren? „panel“ = Linux-Rechner (z. B. Raspberry Pi) ab 1000 px Breite, wie bei ha-sysinfo-card. */
-export function mayLock(cfg, width, nav) {
-  if (!cfg || !cfg.word || cfg.lock === 'never') return false;
-  if (cfg.lock === 'always') return true;
-  return width >= 1000 && /linux/i.test((nav && nav.platform) || '') && !/android/i.test((nav && nav.userAgent) || '');
+/** Mit Wort sperrt das Öffnen der Ansicht auf jedem Gerät. */
+export const canLock = (cfg) => Boolean(cfg && cfg.word && cfg.lock !== 'never');
+
+/** Von selbst und aus der Ferne sperrt sich nur das Panel: ein Linux-Rechner wie der Raspberry Pi, kein Handy und kein Laptop. */
+export function isPanel(cfg, nav) {
+  if (!canLock(cfg)) return false;
+  return cfg.lock === 'always' || (/linux/i.test((nav && nav.platform) || '') && !/android/i.test((nav && nav.userAgent) || ''));
 }

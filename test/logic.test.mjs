@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ROWS, COLS, timeWords, greeting, face, normalize, dayNumber, mayLock } from '../src/logic.js';
+import { ROWS, COLS, timeWords, greeting, face, normalize, dayNumber, canLock, isPanel } from '../src/logic.js';
 
 const at = (h, m, mo = 5, d = 10) => new Date(2027, mo - 1, d, h, m);
 const HOUR = ['zwölf', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf'];
@@ -57,10 +57,9 @@ test('Einstellungen', () => {
   for (const bad of [{ word: 'ab' }, { word: 'abc1' }, { word: 'zwei wörter' }, { lock: 'ja' }, { after: 'x' }, { entity: 'light.x' }, { birthdays: [{ name: 'Mia', date: 'morgen' }] }]) assert.throws(() => normalize(bad));
 });
 
-test('Gesperrt wird nur das Panel', () => {
-  const c = normalize({ word: 'MÖWE' });
-  assert.ok(mayLock(c, 1280, { platform: 'Linux aarch64', userAgent: '' }));
-  assert.ok(!mayLock(c, 1280, { platform: 'MacIntel', userAgent: '' })); assert.ok(!mayLock(c, 390, { platform: 'iPhone', userAgent: '' }));
-  assert.ok(!mayLock(c, 1280, { platform: 'Linux armv8l', userAgent: 'Android' }));
-  assert.ok(!mayLock(normalize({}), 1280, { platform: 'Linux x86_64' })); assert.ok(mayLock(normalize({ word: 'MÖWE', lock: 'always' }), 390, {}));
+test('Öffnen sperrt überall, von selbst und aus der Ferne nur das Panel', () => {
+  const c = normalize({ word: 'MÖWE' }); const pi = { platform: 'Linux aarch64', userAgent: '' };
+  assert.ok(canLock(c)); assert.ok(!canLock(normalize({}))); assert.ok(!canLock(normalize({ word: 'MÖWE', lock: 'never' })));
+  assert.ok(isPanel(c, pi)); assert.ok(!isPanel(c, { platform: 'MacIntel', userAgent: '' })); assert.ok(!isPanel(c, { platform: 'iPhone', userAgent: '' }));
+  assert.ok(!isPanel(c, { platform: 'Linux armv8l', userAgent: 'Android' })); assert.ok(!isPanel(normalize({}), pi)); assert.ok(isPanel(normalize({ word: 'MÖWE', lock: 'always' }), {}));
 });

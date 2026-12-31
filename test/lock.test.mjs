@@ -92,7 +92,15 @@ test('Klingel: nur die Kamera-Ansicht ist frei, danach ist wieder gesperrt', asy
   ring('2027-05-10T07:05:00+00:00'); await p.wait(2000); assert.equal(p.layer(), null); await p.wait(121000); assert.ok(p.layer(), 'spätestens nach zwei Minuten');
 });
 
-test('Ohne Wort oder auf anderen Geräten ist es nur eine Uhr, beim Bearbeiten wird nicht gesperrt', () => {
+test('Ohne Wort ist es nur eine Uhr, beim Bearbeiten wird nicht gesperrt, danach schon', async () => {
   for (const config of [{}, { word: 'MÖWE', lock: 'never' }]) { const p = start({ config }); p.go(UHR); assert.equal(p.layer(), null); assert.equal(p.main.firstChild.shadowRoot.querySelectorAll('button').length, 182); mock.timers.reset(); }
-  const p = start(); p.go(`${UHR}?edit=1`); assert.equal(p.layer(), null);
+  const p = start(); p.go(`${UHR}?edit=1`); await p.wait(2000); assert.equal(p.layer(), null);
+  p.window.history.replaceState(null, '', UHR); await p.wait(1000); assert.ok(p.layer());
+});
+
+test('Handy und Laptop: Vollbild beim Öffnen, aber nie von selbst und ohne Wirkung auf das Panel', async () => {
+  const p = start({ config: { word: 'MÖWE', entity: 'input_boolean.sperre', after: 1 } }); // jsdom meldet kein Linux als platform
+  p.go(UHR); assert.ok(p.layer()); assert.equal(p.window.localStorage.getItem('ha-lockclock-card.state'), null); assert.deepEqual(p.calls, []);
+  p.type('MÖWE'); await p.wait(1500); assert.equal(p.layer(), null); await p.wait(120000); assert.equal(p.layer(), null);
+  p.ha.hass.states['input_boolean.sperre'] = { state: 'on' }; await p.wait(2000); assert.equal(p.layer(), null);
 });
