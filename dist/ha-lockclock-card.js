@@ -130,12 +130,12 @@ const FORGET = 5000; // danach beginnt die Eingabe von vorn
 const OPEN = 1000; // so lange leuchtet das richtige Wort grün
 
 const FACE_STYLE = `
-:host{display:block;position:relative;container-type:size;overflow:hidden;font-family:Inter,Roboto,system-ui,sans-serif;
+:host{display:block;cursor:default;position:relative;container-type:size;overflow:hidden;font-family:Inter,Roboto,system-ui,sans-serif;
   --bg:#F2F4F6;--card:#FFF;--text:#16202A;--off:#CBD3DA;--inner:#EEF1F4;--wish:#8A5A00;--wish-bg:#FCF0DA;--good:#1E9E7A;--on-good:#FFF;background:var(--bg)}
 :host([data-theme="dark"]){--bg:#0F1418;--card:#182028;--text:#E8EEF2;--off:#3A4854;--inner:#1F2933;--wish:#F2B544;--wish-bg:#443C2A;--good:#5FD4B1;--on-good:#0F1418}
 .f{--u:min(calc(100cqw / 1280),calc(100cqh / 1024));position:absolute;inset:calc(var(--u)*16);background:var(--card);border-radius:calc(var(--u)*12);display:grid;place-items:center;user-select:none;-webkit-user-select:none}
 .g{display:grid;grid-template-columns:repeat(13,calc(var(--u)*88));grid-auto-rows:calc(var(--u)*64)}
-button{border:0;margin:0;padding:0;background:none;display:grid;place-items:center;font:inherit;cursor:default;touch-action:manipulation;outline:0;-webkit-tap-highlight-color:transparent}
+button{border:0;margin:0;padding:0;background:none;display:grid;place-items:center;font:inherit;cursor:inherit;touch-action:manipulation;outline:0;-webkit-tap-highlight-color:transparent}
 span{width:calc(var(--u)*56);height:calc(var(--u)*54);border-radius:calc(var(--u)*10);display:grid;place-items:center;font-size:calc(var(--u)*38);line-height:1;font-weight:500;color:var(--off);transition:color .4s,background .4s}
 .on span{color:var(--text);font-weight:700}
 .w span{width:100%;color:var(--wish);background:var(--wish-bg);font-weight:700;border-radius:0}
@@ -263,7 +263,9 @@ function startLock(win) {
     if (!host) {
       host = doc.createElement('div');
       host.id = 'ha-lockclock';
-      host.style.cssText = `position:fixed;inset:0;box-sizing:border-box;border:0 solid var(--bg);z-index:${LAYER}`;
+      // Am Panel wird getippt, ein Mauszeiger stört dort nur
+      const pointer = isPanel({ ...saved.cfg, lock: 'panel' }, win.navigator) ? 'none' : 'default';
+      host.style.cssText = `position:fixed;inset:0;box-sizing:border-box;border:0 solid var(--bg);cursor:${pointer};z-index:${LAYER}`;
       for (const type of ['pointerdown', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'click', 'contextmenu']) host.addEventListener(type, (e) => e.stopPropagation(), { passive: true });
       clock = new Face(host, () => api.unlock());
       doc.body.appendChild(host);
@@ -375,7 +377,7 @@ function startLock(win) {
 }
 
 
-const VERSION = '0.1.1';
+const VERSION = '0.1.2';
 
 class HaLockclockCard extends HTMLElement {
   setConfig(raw) {
