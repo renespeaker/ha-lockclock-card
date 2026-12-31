@@ -27,23 +27,23 @@ test('Jede Minute des Tages ergibt den richtigen Satz, in Leserichtung und mit A
 test('Glückwünsche stehen lesbar im Raster und verdecken nie die Uhrzeit', () => {
   const b = [{ name: 'MIA', day: 510 }];
   const read = (d) => { const v = face(d, b); return Object.keys(v.wish).map((i) => v.letters[i]).join(''); };
-  assert.equal(read(at(9, 0, 12, 31)), 'HAPPYNEWYEAR'); assert.equal(read(at(9, 0, 1, 1)), 'HAPPYNEWYEAR');
+  assert.equal(read(at(23, 59, 12, 31)), ''); assert.equal(read(at(0, 0, 1, 1)), 'HAPPYNEWYEAR'); assert.equal(read(at(23, 59, 1, 1)), 'HAPPYNEWYEAR');
   assert.equal(read(at(9, 0, 12, 24)), 'FROHEWEIHNACHTEN'); assert.equal(read(at(9, 0, 12, 26)), 'FROHEWEIHNACHTEN');
   assert.equal(read(at(9, 0)), 'HAPPYBIRTHDAYMIA');
   assert.equal(read(at(9, 0, 1, 2)), '');
-  for (const [mo, d] of [[5, 10], [12, 31], [12, 24]]) for (let t = 0; t < 1440; t += 5) {
+  for (const [mo, d] of [[5, 10], [1, 1], [12, 24]]) for (let t = 0; t < 1440; t += 5) {
     const v = face(at(Math.floor(t / 60), t % 60, mo, d), b);
     assert.ok([...v.on].every((i) => !v.wish[i]));
   }
 });
 
-test('Mehrere Geburtstage wechseln sich ab, ein Geburtstag geht vor Silvester', () => {
-  const b = [{ name: 'MIA', day: 1231 }, { name: 'BEN', day: 1231 }];
-  assert.equal(greeting(at(9, 0, 12, 31), b).name, 'MIA'); assert.equal(greeting(at(9, 1, 12, 31), b).name, 'BEN');
+test('Mehrere Geburtstage wechseln sich ab, ein Geburtstag geht vor Neujahr', () => {
+  const b = [{ name: 'MIA', day: 101 }, { name: 'BEN', day: 101 }];
+  assert.equal(greeting(at(9, 0, 1, 1), b).name, 'MIA'); assert.equal(greeting(at(9, 1, 1, 1), b).name, 'BEN');
 });
 
 test('Jedes Wort lässt sich an jedem Tag tippen', () => {
-  for (const [mo, d] of [[5, 10], [12, 31], [12, 24], [3, 3]]) {
+  for (const [mo, d] of [[5, 10], [1, 1], [12, 24], [3, 3]]) {
     const v = face(at(9, 0, mo, d), [{ name: 'MAXIMILIANEOO', day: 510 }]);
     for (const l of 'ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ') assert.ok(v.letters.includes(l), `${l} am ${d}.${mo}.`);
   }

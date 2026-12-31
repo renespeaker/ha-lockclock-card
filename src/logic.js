@@ -56,7 +56,7 @@ export function greeting(date, birthdays = []) {
   const day = (date.getMonth() + 1) * 100 + date.getDate();
   const names = birthdays.filter((b) => b.day === day).map((b) => b.name);
   if (names.length) return { type: 'birthday', name: names[date.getMinutes() % names.length] };
-  if (day === 1231 || day === 101) return { type: 'newyear' };
+  if (day === 101) return { type: 'newyear' };
   if (day >= 1224 && day <= 1226) return { type: 'christmas' };
   return null;
 }

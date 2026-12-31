@@ -1,7 +1,7 @@
 import { normalize, mayLock } from './logic.js';
 import { Face, startLock } from './lock.js';
 
-const VERSION = '0.1.0';
+const VERSION = '0.1.1';
 
 class HaLockclockCard extends HTMLElement {
   setConfig(raw) {

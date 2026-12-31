@@ -10,7 +10,7 @@ for (const [file, time, dark, tap, wait] of [
   ['vorschau', '2027-05-10T10:23:00+02:00', false, '', 0],
   ['vorschau-abend', '2027-05-10T20:48:00+02:00', true, '', 0],
   ['vorschau-tippen', '2027-05-10T10:23:00+02:00', false, 'MÖW', 300],
-  ['vorschau-silvester', '2026-12-31T22:37:00+01:00', true, '', 0],
+  ['vorschau-neujahr', '2027-01-01T00:00:00+01:00', true, '', 0],
   ['vorschau-geburtstag', '2027-04-12T07:15:00+02:00', false, '', 0],
   ['vorschau-weihnachten', '2026-12-24T17:30:00+01:00', true, '', 0],
 ]) {
