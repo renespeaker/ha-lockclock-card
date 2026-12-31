@@ -20,6 +20,7 @@ Namen und Daten in den Bildern sind erfunden.
 - **Sperren:** Wer die Ansicht mit der Uhr öffnet, sperrt damit. Die Uhr füllt dann den ganzen Bildschirm und verdeckt auch Menüband und Seitenleiste. Am Panel (Linux-Rechner) ist der Mauszeiger dabei ausgeblendet. Am Panel geht es mit `after` auch von selbst, mit `entity` aus der Ferne. Die Sperre liegt über allen Ansichten und übersteht das Neuladen.
 - **Entsperren:** Die Buchstaben des Wortes der Reihe nach antippen, egal an welcher Stelle im Feld. Vertippt heißt neu anfangen, es zählen immer die letzten Buchstaben. Nach fünf Sekunden Pause beginnt die Eingabe von vorn. Danach geht es zurück in die vorige Ansicht.
 - **Glückwünsche:** „Happy New Year“ am 1.1. ab Mitternacht, „Frohe Weihnachten“ vom 24. bis 26.12., „Happy Birthday“ mit Namen an den eingetragenen Geburtstagen.
+- **Silvester:** In den letzten zehn Sekunden vor Mitternacht zählt das Buchstabenfeld von 10 herunter, dann leuchten die Buchstaben zufällig bunt, bevor „Happy New Year“ erscheint. Zum Ausprobieren `?silvester-test` an die Adresse der Uhr-Ansicht hängen.
 - **Klingel:** Öffnet [ha-cam-card](https://github.com/renespeaker/ha-cam-card) beim Klingeln die Kamera-Ansicht, ist nur diese frei. Nach dem Verlassen oder zwei Minuten ohne Berührung ist wieder gesperrt.
 - **Warnungen und Nacht:** Das Eilband von ha-news-card bleibt sichtbar, die Nacht-Stufe von ha-sysinfo-card dunkelt auch die Uhr ab.
 

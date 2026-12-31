@@ -61,6 +61,30 @@ export function greeting(date, birthdays = []) {
   return null;
 }
 
+// ---------- Silvester ----------
+
+const DIGITS = ['75557', '26227', '71747', '71717', '55711', '74717', '74757', '71111', '75757', '75717']; // 3 × 5 Punkte, je Ziffer eine Zeile
+
+/** Felder einer Zahl, je Bildpunkt 2 × 2 Buchstaben; die 10 füllt genau die Breite. */
+export function numberCells(n) {
+  const text = String(n);
+  const left = Math.floor((COLS - (text.length * 7 - 1)) / 2);
+  const out = [];
+  [...text].forEach((d, k) => [...DIGITS[d]].forEach((row, y) => {
+    for (let x = 0; x < 3; x++) if (Number(row) & (4 >> x)) for (const dy of [0, 1]) for (const dx of [0, 1]) out.push((2 + y * 2 + dy) * COLS + left + k * 7 + x * 2 + dx);
+  }));
+  return out;
+}
+
+/** Vorstellung um Mitternacht: soon (kurz davor), count (10 bis 1), wild (10 Sekunden), party (bis 0:01 Uhr mit Glückwunsch) oder null. */
+export function newYearShow(date) {
+  const day = (date.getMonth() + 1) * 100 + date.getDate();
+  const [h, m, s] = [date.getHours(), date.getMinutes(), date.getSeconds()];
+  if (day === 1231 && h === 23 && m === 59 && s >= 40) return s < 50 ? { type: 'soon' } : { type: 'count', n: 60 - s };
+  if (day === 101 && h === 0 && m === 0) return { type: s < 10 ? 'wild' : 'party' };
+  return null;
+}
+
 /** Alles, was gerade zu sehen ist: Buchstaben, leuchtende Felder, Punkte und Glückwunsch. */
 export function face(date, birthdays) {
   const t = timeWords(date);

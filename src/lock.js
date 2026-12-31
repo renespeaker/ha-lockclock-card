@@ -1,4 +1,4 @@
-import { face, canLock, isPanel } from './logic.js';
+import { face, newYearShow, numberCells, canLock, isPanel } from './logic.js';
 
 // ---------- Zifferblatt ----------
 
@@ -18,10 +18,22 @@ span{width:calc(var(--u)*56);height:calc(var(--u)*54);border-radius:calc(var(--u
 .w span{width:100%;color:var(--wish);background:var(--wish-bg);font-weight:700;border-radius:0}
 .w.l span{border-radius:calc(var(--u)*10) 0 0 calc(var(--u)*10)}.w.r span{border-radius:0 calc(var(--u)*10) calc(var(--u)*10) 0}.w.o span{border-radius:calc(var(--u)*10)}
 .hot span{color:#16202A;background:#F2B544;font-weight:700;transition:none}
+.s span{color:#16202A;background:var(--c);font-weight:700;border-radius:calc(var(--u)*10)}.show span{transition:color .25s,background .25s}.show i{background:var(--c)}
 .done button span{color:var(--off);background:none;font-weight:500}.done button.ok span{color:var(--on-good);background:var(--good);font-weight:700}
 i{position:absolute;width:calc(var(--u)*12);height:calc(var(--u)*12);border-radius:50%;background:var(--inner);transition:background .5s}i.on{background:var(--text)}
 i:nth-of-type(1){left:calc(var(--u)*22);top:calc(var(--u)*22)}i:nth-of-type(2){right:calc(var(--u)*22);top:calc(var(--u)*22)}i:nth-of-type(3){right:calc(var(--u)*22);bottom:calc(var(--u)*22)}i:nth-of-type(4){left:calc(var(--u)*22);bottom:calc(var(--u)*22)}
 @media (prefers-reduced-motion:reduce){span,i{transition:none}}`;
+
+const COLORS = ['#F2B544', '#5FD4B1', '#FF8A8A', '#7FB8F0', '#C3A2F7'];
+const any = (list) => list[Math.floor(Math.random() * list.length)];
+const TEST = 'silvester-test'; // ?silvester-test an der Adresse spielt Mitternacht sofort vor, immer wieder
+let testFrom = 0;
+
+function clockNow(win) {
+  if (!win.location.search.includes(TEST)) { testFrom = 0; return new Date(); }
+  testFrom = testFrom || Date.now();
+  return new Date(new Date(2026, 11, 31, 23, 59, 45).getTime() + ((Date.now() - testFrom) % 80000));
+}
 
 /** Wortuhr in einem Schattenbaum. onWord wird gerufen, wenn das Wort stimmt; ohne onWord ist sie nur eine Uhr. */
 export class Face {
@@ -44,8 +56,10 @@ export class Face {
     this.root.querySelector('.g').append(...this.keys);
   }
 
-  update(cfg, dark, now = new Date()) {
+  update(cfg, dark, now = clockNow(this.host.ownerDocument.defaultView)) {
     this.cfg = cfg;
+    this.dark = dark;
+    const type = (newYearShow(now) || {}).type;
     this.host.setAttribute('data-theme', dark ? 'dark' : 'light');
     const v = face(now, cfg.birthdays);
     this.letters = v.letters;
@@ -53,11 +67,47 @@ export class Face {
     this.keys.forEach((b, i) => {
       const s = b.firstChild;
       if (s.textContent !== v.letters[i]) s.textContent = v.letters[i];
-      b.classList.toggle('on', v.on.has(i));
+      b.classList.toggle('on', v.on.has(i) && type !== 'count'); // beim Countdown leuchtet nur die Zahl
       for (const c of ['l', 'm', 'r', 'o']) b.classList.toggle(c, v.wish[i] === c);
-      b.classList.toggle('w', Boolean(v.wish[i]));
+      b.classList.toggle('w', Boolean(v.wish[i]) && type !== 'wild'); // der Glückwunsch kommt erst nach dem Feuerwerk
     });
     this.root.querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', i < v.dots));
+    this.v = v;
+    if (type && !this.stage) {
+      this.stage = setInterval(() => this.play(), 100);
+      this.play();
+    }
+  }
+
+  /** Silvester: Sekunden genau herunterzählen, dann leuchten die Buchstaben zufällig bunt. */
+  play() {
+    const win = this.host.ownerDocument.defaultView;
+    const now = clockNow(win);
+    const show = this.host.isConnected ? newYearShow(now) : null;
+    const step = show && `${show.type}${show.n || ''}`;
+    if (!show) {
+      clearInterval(this.stage);
+      this.stage = null;
+    } else if (!(this.lit > Date.now() - 20000)) {
+      this.lit = Date.now();
+      win.dispatchEvent(new win.Event('pointerdown')); // weckt die Nacht-Stufe von ha-sysinfo-card, damit es hell ist
+    }
+    if (step !== this.step) {
+      this.step = step;
+      this.update(this.cfg, this.dark, now); // Uhrzeit und Glückwunsch springen genau um Mitternacht um
+      this.colors = {};
+      if (show && show.type === 'count') numberCells(show.n).forEach((i) => { this.colors[i] = COLORS[0]; });
+    }
+    const busy = show && (show.type === 'wild' || show.type === 'party');
+    // Jeder Buchstabe wechselt für sich und höchstens etwa zweimal je Sekunde, nie blitzt das ganze Feld
+    if (busy) this.keys.forEach((b, i) => { if (Math.random() < 0.15) this.colors[i] = Math.random() < (show.type === 'wild' ? 0.5 : 0.25) ? any(COLORS) : ''; });
+    this.f.classList.toggle('show', Boolean(busy));
+    if (busy) this.f.style.setProperty('--c', COLORS[now.getSeconds() % COLORS.length]);
+    this.keys.forEach((b, i) => {
+      const c = show && !(this.v.wish[i] && show.type === 'party') && this.colors[i];
+      b.classList.toggle('s', Boolean(c));
+      if (c) b.style.setProperty('--c', c);
+    });
   }
 
   tap(i) {
