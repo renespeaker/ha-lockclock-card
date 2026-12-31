@@ -112,7 +112,7 @@ test('Der Mauszeiger ist nur am Panel ausgeblendet', () => {
 
 test('Mitternacht: Countdown, bunte Buchstaben, Glückwunsch; das Wort entsperrt auch dabei', async () => {
   const p = start({ now: new Date(2026, 11, 31, 23, 59, 30, 300) }); p.go(UHR); const q = (s) => p.layer().shadowRoot.querySelectorAll(s).length;
-  await p.wait(18000); assert.equal(q('.s'), 0); await p.wait(2000); assert.ok(q('.s') > 60, '10'); assert.equal(q('.on'), 0); await p.wait(9000); assert.equal(q('.s'), 24 + 8, '1');
+  await p.wait(18000); assert.equal(q('.s'), 0); await p.wait(2000); assert.ok(q('.s') > 60, '10'); assert.equal(q('button.on'), 0); await p.wait(9000); assert.equal(q('.s'), 24 + 8, '1');
   await p.wait(3000); assert.ok(q('.s') > 20); assert.equal(q('.w'), 0); await p.wait(10000); assert.equal(q('.w'), 12); assert.ok(q('.s') > 5);
   p.type('MÖWE'); await p.wait(1500); assert.equal(p.layer(), null); p.go(UHR); await p.wait(50000); assert.equal(q('.s'), 0); assert.equal(q('.w'), 12);
 });
