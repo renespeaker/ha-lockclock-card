@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ROWS, COLS, timeWords, greeting, face, normalize, dayNumber, canLock, isPanel } from '../src/logic.js';
+import { ROWS, COLS, timeWords, greeting, face, normalize, dayNumber, canLock, isPanel, newYearShow, numberCells } from '../src/logic.js';
 
 const at = (h, m, mo = 5, d = 10) => new Date(2027, mo - 1, d, h, m);
 const HOUR = ['zwölf', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf'];
@@ -62,4 +62,12 @@ test('Öffnen sperrt überall, von selbst und aus der Ferne nur das Panel', () =
   assert.ok(canLock(c)); assert.ok(!canLock(normalize({}))); assert.ok(!canLock(normalize({ word: 'MÖWE', lock: 'never' })));
   assert.ok(isPanel(c, pi)); assert.ok(!isPanel(c, { platform: 'MacIntel', userAgent: '' })); assert.ok(!isPanel(c, { platform: 'iPhone', userAgent: '' }));
   assert.ok(!isPanel(c, { platform: 'Linux armv8l', userAgent: 'Android' })); assert.ok(!isPanel(normalize({}), pi)); assert.ok(isPanel(normalize({ word: 'MÖWE', lock: 'always' }), {}));
+});
+
+test('Silvester: zählt von 10 bis 1 und feiert ab Mitternacht eine Minute lang', () => {
+  const t = (mo, d, h, m, s) => { const x = newYearShow(new Date(2026 + (mo === 1), mo - 1, d, h, m, s)); return x && (x.n || x.type); };
+  assert.deepEqual([50, 51, 58, 59].map((s) => t(12, 31, 23, 59, s)), [10, 9, 2, 1]);
+  assert.equal(t(12, 31, 23, 59, 39), null); assert.equal(t(12, 31, 23, 59, 40), 'soon'); assert.equal(t(1, 1, 0, 0, 0), 'wild'); assert.equal(t(1, 1, 0, 0, 10), 'party');
+  assert.equal(t(1, 1, 0, 1, 0), null); assert.equal(t(12, 30, 23, 59, 55), null); assert.equal(t(1, 2, 0, 0, 5), null);
+  for (let n = 1; n <= 10; n++) { const c = numberCells(n); assert.equal(new Set(c).size, c.length); assert.ok(c.every((i) => i >= 0 && i < 182)); }
 });
