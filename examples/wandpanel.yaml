@@ -1,0 +1,16 @@
+# Ganze Ansicht fürs Wall Panel. Wort, Namen, Daten und Entitäten sind Platzhalter.
+# Einfügen: Ansicht bearbeiten → ⋮ → Im YAML-Editor bearbeiten → alles ersetzen.
+# Diese Ansicht am Panel zu öffnen sperrt den Bildschirm.
+type: panel
+title: Uhr
+path: uhr
+icon: mdi:clock-outline
+cards:
+  - type: custom:ha-lockclock-card
+    theme: auto
+    word: MÖWE                               # eigenes Wort eintragen, 3 bis 20 Buchstaben
+    # after: 10                              # auch von selbst sperren: Minuten ohne Berührung
+    entity: input_boolean.wandpanel_sperre   # Helfer „Schalter“: sperren und entsperren vom Handy
+    birthdays:
+      - {name: Mia, date: "12.4."}
+      - {name: Ben, date: "3.9."}
