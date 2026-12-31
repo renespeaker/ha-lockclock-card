@@ -4,9 +4,9 @@ Eine Home-Assistant-Dashboard-Karte, die die Uhrzeit in Worten zeigt und dabei d
 
 ![Wortuhr](docs/vorschau.png)
 
-| Abends | Ein Buchstabe angetippt | Silvester |
+| Abends | Ein Buchstabe angetippt | Neujahr |
 | --- | --- | --- |
-| ![Abends](docs/vorschau-abend.png) | ![Tippen](docs/vorschau-tippen.png) | ![Silvester](docs/vorschau-silvester.png) |
+| ![Abends](docs/vorschau-abend.png) | ![Tippen](docs/vorschau-tippen.png) | ![Neujahr](docs/vorschau-neujahr.png) |
 
 | Geburtstag | Weihnachten |
 | --- | --- |
@@ -17,9 +17,9 @@ Namen und Daten in den Bildern sind erfunden.
 ## Was die Karte macht
 
 - **Uhr:** auf fünf Minuten genau in Worten, die Punkte in den Ecken zählen die Minuten dazwischen.
-- **Sperren:** Wer am Panel die Ansicht mit der Uhr öffnet, sperrt damit. Mit `after` sperrt sich das Panel auch von selbst, mit `entity` aus der Ferne. Die Sperre liegt über allen Ansichten und übersteht das Neuladen.
+- **Sperren:** Wer die Ansicht mit der Uhr öffnet, sperrt damit. Die Uhr füllt dann den ganzen Bildschirm und verdeckt auch Menüband und Seitenleiste. Am Panel geht es mit `after` auch von selbst, mit `entity` aus der Ferne. Die Sperre liegt über allen Ansichten und übersteht das Neuladen.
 - **Entsperren:** Die Buchstaben des Wortes der Reihe nach antippen, egal an welcher Stelle im Feld. Vertippt heißt neu anfangen, es zählen immer die letzten Buchstaben. Nach fünf Sekunden Pause beginnt die Eingabe von vorn. Danach geht es zurück in die vorige Ansicht.
-- **Glückwünsche:** „Happy New Year“ am 31.12. und 1.1., „Frohe Weihnachten“ vom 24. bis 26.12., „Happy Birthday“ mit Namen an den eingetragenen Geburtstagen.
+- **Glückwünsche:** „Happy New Year“ am 1.1. ab Mitternacht, „Frohe Weihnachten“ vom 24. bis 26.12., „Happy Birthday“ mit Namen an den eingetragenen Geburtstagen.
 - **Klingel:** Öffnet [ha-cam-card](https://github.com/renespeaker/ha-cam-card) beim Klingeln die Kamera-Ansicht, ist nur diese frei. Nach dem Verlassen oder zwei Minuten ohne Berührung ist wieder gesperrt.
 - **Warnungen und Nacht:** Das Eilband von ha-news-card bleibt sichtbar, die Nacht-Stufe von ha-sysinfo-card dunkelt auch die Uhr ab.
 
@@ -41,7 +41,7 @@ Namen und Daten in den Bildern sind erfunden.
 | `after` | Minuten ohne Berührung, nach denen sich das Panel selbst sperrt | `0` (nie) |
 | `entity` | Helfer `input_boolean`: an = gesperrt, aus = frei | – |
 | `birthdays` | Liste mit `name` (bis 13 Buchstaben) und `date` („12.4.“) | – |
-| `lock` | `panel`: nur Linux-Rechner ab 1000 px Breite, etwa ein Raspberry Pi. `always`: jedes Gerät. `never`: nur Uhr | `panel` |
+| `lock` | Wo `after` und `entity` wirken. `panel`: nur auf Linux-Rechnern, etwa einem Raspberry Pi. `always`: auf jedem Gerät. `never`: gar nicht sperren, nur Uhr | `panel` |
 | `home` | Pfad nach dem Entsperren | vorige Ansicht |
 | `theme`, `height` | `auto`, `light`, `dark`; Höhe der Karte | `auto`, Bildschirmhöhe |
 

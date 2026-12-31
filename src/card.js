@@ -1,7 +1,7 @@
-import { normalize, mayLock } from './logic.js';
+import { normalize, canLock } from './logic.js';
 import { Face, startLock } from './lock.js';
 
-const VERSION = '0.1.0';
+const VERSION = '0.1.1';
 
 class HaLockclockCard extends HTMLElement {
   setConfig(raw) {
@@ -15,12 +15,20 @@ class HaLockclockCard extends HTMLElement {
   set hass(hass) { this._hass = hass; this._paint(); }
 
   connectedCallback() {
-    this._timer = setInterval(() => this._paint(), 1000);
+    this._timer = setInterval(() => { this._paint(); this._arm(); }, 1000);
     this._paint();
     if (!this._config) return;
+    this._armed = false;
+    this._arm();
+  }
+
+  /** Wer die Ansicht mit der Uhr öffnet oder das Bearbeiten beendet, sperrt damit im Vollbild. */
+  _arm() {
+    if (!this._config || this._editing()) { this._armed = false; return; }
+    if (this._armed) return;
+    this._armed = true;
     this._remember();
-    // Wer die Ansicht mit der Uhr öffnet, sperrt damit
-    if (!this._editing() && mayLock(this._config, window.innerWidth, navigator)) startLock(window).lock();
+    if (canLock(this._config)) startLock(window).lock();
   }
 
   disconnectedCallback() { clearInterval(this._timer); }

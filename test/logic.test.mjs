@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ROWS, COLS, timeWords, greeting, face, normalize, dayNumber, mayLock } from '../src/logic.js';
+import { ROWS, COLS, timeWords, greeting, face, normalize, dayNumber, canLock, isPanel } from '../src/logic.js';
 
 const at = (h, m, mo = 5, d = 10) => new Date(2027, mo - 1, d, h, m);
 const HOUR = ['zwölf', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf'];
@@ -27,23 +27,23 @@ test('Jede Minute des Tages ergibt den richtigen Satz, in Leserichtung und mit A
 test('Glückwünsche stehen lesbar im Raster und verdecken nie die Uhrzeit', () => {
   const b = [{ name: 'MIA', day: 510 }];
   const read = (d) => { const v = face(d, b); return Object.keys(v.wish).map((i) => v.letters[i]).join(''); };
-  assert.equal(read(at(9, 0, 12, 31)), 'HAPPYNEWYEAR'); assert.equal(read(at(9, 0, 1, 1)), 'HAPPYNEWYEAR');
+  assert.equal(read(at(23, 59, 12, 31)), ''); assert.equal(read(at(0, 0, 1, 1)), 'HAPPYNEWYEAR'); assert.equal(read(at(23, 59, 1, 1)), 'HAPPYNEWYEAR');
   assert.equal(read(at(9, 0, 12, 24)), 'FROHEWEIHNACHTEN'); assert.equal(read(at(9, 0, 12, 26)), 'FROHEWEIHNACHTEN');
   assert.equal(read(at(9, 0)), 'HAPPYBIRTHDAYMIA');
   assert.equal(read(at(9, 0, 1, 2)), '');
-  for (const [mo, d] of [[5, 10], [12, 31], [12, 24]]) for (let t = 0; t < 1440; t += 5) {
+  for (const [mo, d] of [[5, 10], [1, 1], [12, 24]]) for (let t = 0; t < 1440; t += 5) {
     const v = face(at(Math.floor(t / 60), t % 60, mo, d), b);
     assert.ok([...v.on].every((i) => !v.wish[i]));
   }
 });
 
-test('Mehrere Geburtstage wechseln sich ab, ein Geburtstag geht vor Silvester', () => {
-  const b = [{ name: 'MIA', day: 1231 }, { name: 'BEN', day: 1231 }];
-  assert.equal(greeting(at(9, 0, 12, 31), b).name, 'MIA'); assert.equal(greeting(at(9, 1, 12, 31), b).name, 'BEN');
+test('Mehrere Geburtstage wechseln sich ab, ein Geburtstag geht vor Neujahr', () => {
+  const b = [{ name: 'MIA', day: 101 }, { name: 'BEN', day: 101 }];
+  assert.equal(greeting(at(9, 0, 1, 1), b).name, 'MIA'); assert.equal(greeting(at(9, 1, 1, 1), b).name, 'BEN');
 });
 
 test('Jedes Wort lässt sich an jedem Tag tippen', () => {
-  for (const [mo, d] of [[5, 10], [12, 31], [12, 24], [3, 3]]) {
+  for (const [mo, d] of [[5, 10], [1, 1], [12, 24], [3, 3]]) {
     const v = face(at(9, 0, mo, d), [{ name: 'MAXIMILIANEOO', day: 510 }]);
     for (const l of 'ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ') assert.ok(v.letters.includes(l), `${l} am ${d}.${mo}.`);
   }
@@ -57,10 +57,9 @@ test('Einstellungen', () => {
   for (const bad of [{ word: 'ab' }, { word: 'abc1' }, { word: 'zwei wörter' }, { lock: 'ja' }, { after: 'x' }, { entity: 'light.x' }, { birthdays: [{ name: 'Mia', date: 'morgen' }] }]) assert.throws(() => normalize(bad));
 });
 
-test('Gesperrt wird nur das Panel', () => {
-  const c = normalize({ word: 'MÖWE' });
-  assert.ok(mayLock(c, 1280, { platform: 'Linux aarch64', userAgent: '' }));
-  assert.ok(!mayLock(c, 1280, { platform: 'MacIntel', userAgent: '' })); assert.ok(!mayLock(c, 390, { platform: 'iPhone', userAgent: '' }));
-  assert.ok(!mayLock(c, 1280, { platform: 'Linux armv8l', userAgent: 'Android' }));
-  assert.ok(!mayLock(normalize({}), 1280, { platform: 'Linux x86_64' })); assert.ok(mayLock(normalize({ word: 'MÖWE', lock: 'always' }), 390, {}));
+test('Öffnen sperrt überall, von selbst und aus der Ferne nur das Panel', () => {
+  const c = normalize({ word: 'MÖWE' }); const pi = { platform: 'Linux aarch64', userAgent: '' };
+  assert.ok(canLock(c)); assert.ok(!canLock(normalize({}))); assert.ok(!canLock(normalize({ word: 'MÖWE', lock: 'never' })));
+  assert.ok(isPanel(c, pi)); assert.ok(!isPanel(c, { platform: 'MacIntel', userAgent: '' })); assert.ok(!isPanel(c, { platform: 'iPhone', userAgent: '' }));
+  assert.ok(!isPanel(c, { platform: 'Linux armv8l', userAgent: 'Android' })); assert.ok(!isPanel(normalize({}), pi)); assert.ok(isPanel(normalize({ word: 'MÖWE', lock: 'always' }), {}));
 });
